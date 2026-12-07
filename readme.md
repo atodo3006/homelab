@@ -478,36 +478,6 @@ Per Zufallsskript auf DC01 eingebaute DNS-/DHCP-Fehler (nur Symptom bekannt), ge
 - **Lösung:** OPNsense → Interfaces → Settings → „Disable VLAN Hardware Filtering“, OPNsense neu gestartet → Gateway erreichbar, DHCP über Relay funktioniert.
 - **Erkenntnis:** Mit einer statischen Test-IP lässt sich ein Problem halbieren: Klappt der Ping zum Gateway nicht, liegt der Fehler im Netz (VLAN), nicht im Dienst (DHCP).
 
-### Nützliche Befehle
-
-| Befehl | Zweck |
-|---|---|
-| `ipconfig /all` | IP, Gateway, DNS- und DHCP-Server prüfen |
-| `ipconfig /release` / `/renew` | DHCP-Adresse neu anfordern |
-| `ping` | Erreichbarkeit prüfen (Gateway, Internet per IP, Name) |
-| `nslookup` | DNS-Auflösung prüfen |
-| `gpupdate /force` | Gruppenrichtlinien sofort anwenden |
-| `gpresult /r` | Angewendete Gruppenrichtlinien anzeigen |
-| `Get-Printer` | Installierte Drucker anzeigen |
-| `redircmp` | Standard-OU für neue Computer festlegen |
-| `Get-ADPrincipalGroupMembership <benutzer>` | Gruppenmitgliedschaften eines Benutzers anzeigen |
-| `Get-ADGroupMember <gruppe>` | Mitglieder einer Gruppe anzeigen |
-| `Unlock-ADAccount -Identity <benutzer>` | Gesperrtes Konto entsperren |
-| `Get-SmbShare` | Freigaben auf dem Server anzeigen |
-| `ssh benutzer@server` | Verbindung zu einem Linux-Server |
-| `sudo apt update && sudo apt upgrade -y` | Linux-Server aktualisieren |
-| `ip a` | IP-Konfiguration unter Linux anzeigen |
-| `Test-NetConnection <pc> -Port <port>` | Namensauflösung, Erreichbarkeit und offenen Port prüfen |
-| `gpresult /r /scope computer` | Computer-Richtlinien anzeigen (nur als Administrator) |
-| `mstsc` | Remotedesktop-Verbindung |
-| `msra /offerRA <pc>` | Remoteunterstützung anbieten |
-| `nslookup <name> <dns-server>` | Namensauflösung gezielt bei einem bestimmten DNS-Server testen |
-| `Get-DhcpServerv4Scope` | DHCP-Bereiche und ihren Status anzeigen |
-| `Get-DhcpServerv4OptionValue -ScopeId <netz>` | DHCP-Optionen eines Bereichs anzeigen (Gateway, DNS) |
-| `Get-DnsServerRecursion` | Prüfen, ob der DNS-Server Anfragen rekursiv beantwortet |
-| `icacls <ordner>` | NTFS-Berechtigungen eines Ordners anzeigen bzw. setzen |
-
----
 
 ## Eingesetzte Technologien
 
@@ -526,7 +496,7 @@ Per Zufallsskript auf DC01 eingebaute DNS-/DHCP-Fehler (nur Symptom bekannt), ge
 
 ## Nächste Schritte
 
-- [ ] LDAPS statt gelockerter LDAP-Signierung
+
 - [ ] Projekt 4: Microsoft 365, Entra ID, Intune, MFA und bedingter Zugriff
 - [ ] Security: Defender über Intune, Schwachstellen-Scan mit Greenbone/OpenVAS
 
