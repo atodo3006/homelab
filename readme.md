@@ -2,7 +2,7 @@
 
 Nachbau einer kleinen Firmen-IT auf einem eigenen Lab-Server: Virtualisierung, Firewall, Active Directory, DHCP, Gruppenrichtlinien, Fileserver, Druckerverteilung sowie ein Ticketsystem mit realistischen Support-Fällen.
 
-**Status:** Projekt 1 (Windows-Firmennetz), Projekt 2 (Support-Alltag) und Projekt 3 (Netzwerk & Firewall) abgeschlossen
+**Status:** Projekt 1 (Windows-Firmennetz), Projekt 2 (Support-Alltag) und Projekt 3 (Netzwerk & Firewall) abgeschlossen, gemischte Support-Fälle zur Wiederholung
 **Stand:** Dezember 2026
 
 ---
@@ -15,6 +15,7 @@ Nachbau einer kleinen Firmen-IT auf einem eigenen Lab-Server: Virtualisierung, F
 - [Projekt 1b: Wiederholung ohne Anleitung](#projekt-1b-wiederholung-ohne-anleitung)
 - [Projekt 2: Support-Alltag mit GLPI](#projekt-2-support-alltag-mit-glpi)
 - [Projekt 3: Netzwerksegmentierung mit VLANs](#projekt-3-netzwerksegmentierung-mit-vlans)
+- [Gemischte Support-Fälle](#gemischte-support-fälle-wiederholung-projekt-13)
 - [Fehlersuche (Troubleshooting)](#fehlersuche-troubleshooting)
 - [Eingesetzte Technologien](#eingesetzte-technologien)
 - [Nächste Schritte](#nächste-schritte)
@@ -336,6 +337,20 @@ Per Zufallsskript auf DC01 eingebaute DNS-/DHCP-Fehler (nur Symptom bekannt), ge
 
 ---
 
+## Gemischte Support-Fälle (Wiederholung Projekt 1–3)
+
+Zur Festigung wurden mit einem zweiten Zufallsskript Fehler aus allen bisherigen Bereichen eingebaut (AD, GPO, Fileserver, DNS, DHCP, GLPI). Das Skript zeigt nur das Ticket des Anwenders; jeder Fall wurde als Ticket in GLPI angelegt, eigenständig eingegrenzt, gelöst und mit Ursache dokumentiert.
+
+| Ticket (Symptom) | Ursache | Details |
+|---|---|---|
+| „Im Büro bekommen PCs nach dem Neustart kein Netzwerk.“ | DHCP-Server in AD nicht autorisiert | [Fall 17](#fall-17-apipa-im-büro-dhcp-server-nicht-autorisiert) |
+| „Internetseiten gehen nicht, GLPI und Laufwerke schon.“ | DNS-Weiterleitung zeigt ins Leere | [Fall 18](#fall-18-keine-internetseiten-dns-weiterleitung-falsch) |
+| „Ich kann mich nicht mehr anmelden, Passwort stimmt.“ | Benutzerkonto abgelaufen | [Fall 19](#fall-19-anmeldung-nicht-möglich-konto-abgelaufen) |
+| „Fernwartung per RDP auf PC01 geht nicht.“ | PC01 im Standard-Container „Computers“ | [Fall 20](#fall-20-rdp-auf-pc01-nicht-möglich-computer-im-falschen-container) |
+| „Mein Abteilungsordner auf S: ist weg.“ | Benutzer nicht mehr in der Abteilungsgruppe | [Fall 21](#fall-21-abteilungsordner-fehlt-gruppenmitgliedschaft-entfernt) |
+
+---
+
 ## Fehlersuche (Troubleshooting)
 
 ### Fall 1: Konto gesperrt
@@ -478,6 +493,81 @@ Per Zufallsskript auf DC01 eingebaute DNS-/DHCP-Fehler (nur Symptom bekannt), ge
 - **Lösung:** OPNsense → Interfaces → Settings → „Disable VLAN Hardware Filtering“, OPNsense neu gestartet → Gateway erreichbar, DHCP über Relay funktioniert.
 - **Erkenntnis:** Mit einer statischen Test-IP lässt sich ein Problem halbieren: Klappt der Ping zum Gateway nicht, liegt der Fehler im Netz (VLAN), nicht im Dienst (DHCP).
 
+### Fall 17: APIPA im Büro (DHCP-Server nicht autorisiert)
+- **Ticket:** „Im Büro bekommen PCs nach einem Neustart kein Netzwerk mehr.“
+- **Eingrenzung:** `ipconfig /all` auf PC01 → 169.254.x.x, kein DHCP-Server antwortet → DHCP-Manager auf DC01: Server mit roten Symbolen bei IPv4/IPv6
+- **Ursache:** DHCP-Server war im Active Directory nicht mehr autorisiert. Ein nicht autorisierter DHCP-Server in einer Domäne verteilt keine Adressen (Schutz vor fremden „Rogue“-DHCP-Servern).
+- **Lösung:** Rechtsklick auf den Server → **Autorisieren**, Ansicht aktualisiert; am Client `ipconfig /renew` → IP, Gateway, DNS korrekt; Test mit `ping` und `nslookup` erfolgreich.
+
+### Fall 18: Keine Internetseiten (DNS-Weiterleitung falsch)
+- **Ticket:** „Internetseiten gehen nicht mehr, GLPI und Laufwerke funktionieren.“
+- **Eingrenzung:**
+  1. `ipconfig /all` → Konfiguration korrekt
+  2. `ping 8.8.8.8` → erfolgreich, Internet per IP erreichbar
+  3. `nslookup google.com` → Zeitüberschreitung → Problem bei der DNS-Auflösung externer Namen
+  4. DNS-Manager → DC01 → Eigenschaften → Weiterleitungen → nicht existierende IP eingetragen, Stammhinweise deaktiviert
+- **Ursache:** DC01 leitete Anfragen für externe Namen an einen nicht vorhandenen DNS-Server weiter.
+- **Lösung:** Weiterleitung auf die OPNsense (10.10.10.1) gesetzt, „Stammhinweise verwenden“ aktiviert, Cache geleert; Test am Client erfolgreich.
+- **Erkenntnisse:**
+  - Zwei Stufen: Die Clients verwenden DC01 (10.10.10.10) als DNS-Server, DC01 selbst leitet unbekannte Namen an die OPNsense (10.10.10.1) weiter. Eine Weiterleitung auf den eigenen Server erzeugt eine Schleife.
+  - Reiter „Schnittstellen“ = auf welcher Adresse DC01 Anfragen annimmt, Reiter „Weiterleitungen“ = wen DC01 selbst fragt.
+  - `ipconfig /release` / `/renew` nur an Clients verwenden, nie an Servern mit fester IP.
+
+### Fall 19: Anmeldung nicht möglich (Konto abgelaufen)
+- **Ticket:** „Ich kann mich seit heute früh nicht mehr anmelden, das Passwort stimmt.“ (S. Hofer)
+- **Eingrenzung:** Anmeldung an PC01 nachgestellt → Meldung zum Konto; Benutzerkonto in ADUC → Reiter „Konto“ → Ablaufdatum in der Vergangenheit
+- **Ursache:** Ablaufdatum des Benutzerkontos überschritten.
+- **Lösung:** „Konto läuft ab“ auf **Nie** gesetzt, zusätzlich Kontosperre aufgehoben (Fehlversuche); Anmeldung erfolgreich.
+- **Erkenntnis:** Ein Passwort-Reset war für die Lösung nicht nötig. In der Praxis Kennwörter nur nach Identitätsprüfung zurücksetzen (Rückruf), mit Änderungspflicht bei der nächsten Anmeldung und nie per E-Mail übermitteln.
+
+### Fall 20: RDP auf PC01 nicht möglich (Computer im falschen Container)
+- **Ticket:** „Fernwartung per Remotedesktop auf PC01 geht nicht mehr.“
+- **Eingrenzung:** RDP-Fehlermeldung „Remotezugriff nicht aktiviert“ → Computerobjekt in ADUC gesucht → PC01 lag im Standard-Container **Computers** statt in `LAB\Computer`
+- **Ursache:** Im Container „Computers“ wirkt die GPO „Computer - Remotedesktop“ nicht (Container können nicht mit GPOs verknüpft werden).
+- **Lösung:** PC01 nach `LAB\Computer` verschoben, `gpupdate /force`, Kontrolle mit `gpresult /r /scope computer` (GPO angewendet). `Test-NetConnection pc01 -Port 3389` blieb zunächst negativ, nach einem **Neustart** von PC01 erfolgreich; RDP funktioniert.
+- **Erkenntnis:** Computerrichtlinien greifen vollständig erst beim Start; Dienste und Firewall-Regeln brauchen oft einen Neustart (vorher Benutzer fragen).
+
+### Fall 21: Abteilungsordner fehlt (Gruppenmitgliedschaft entfernt)
+- **Ticket:** „Mein Abteilungsordner auf Laufwerk S: ist weg.“ (S. Hofer, Vertrieb)
+- **Eingrenzung:** Als Benutzer angemeldet → Laufwerk S: vorhanden, Ordner Vertrieb fehlt (zugriffsbasierte Aufzählung) → ADUC → Benutzer → „Mitglied von“: nur „Domänen-Benutzer“
+- **Ursache:** Benutzer war nicht mehr Mitglied der Gruppe `GG_Vertrieb`; das Konto lag weiterhin in der richtigen OU.
+- **Lösung:** Zur Gruppe `GG_Vertrieb` hinzugefügt, Benutzer ab- und wieder angemeldet → Ordner wieder sichtbar.
+- **Erkenntnis:** OU steuert GPOs (Laufwerk S: war deshalb noch da), Gruppe steuert Berechtigungen (Ordner fehlte). Gruppenänderungen wirken erst nach Neuanmeldung (Kerberos-Ticket).
+
+### Nützliche Befehle
+
+| Befehl | Zweck |
+|---|---|
+| `ipconfig /all` | IP, Gateway, DNS- und DHCP-Server prüfen |
+| `ipconfig /release` / `/renew` | DHCP-Adresse neu anfordern |
+| `ping` | Erreichbarkeit prüfen (Gateway, Internet per IP, Name) |
+| `nslookup` | DNS-Auflösung prüfen |
+| `gpupdate /force` | Gruppenrichtlinien sofort anwenden |
+| `gpresult /r` | Angewendete Gruppenrichtlinien anzeigen |
+| `Get-Printer` | Installierte Drucker anzeigen |
+| `redircmp` | Standard-OU für neue Computer festlegen |
+| `Get-ADPrincipalGroupMembership <benutzer>` | Gruppenmitgliedschaften eines Benutzers anzeigen |
+| `Get-ADGroupMember <gruppe>` | Mitglieder einer Gruppe anzeigen |
+| `Unlock-ADAccount -Identity <benutzer>` | Gesperrtes Konto entsperren |
+| `Get-SmbShare` | Freigaben auf dem Server anzeigen |
+| `ssh benutzer@server` | Verbindung zu einem Linux-Server |
+| `sudo apt update && sudo apt upgrade -y` | Linux-Server aktualisieren |
+| `ip a` | IP-Konfiguration unter Linux anzeigen |
+| `Test-NetConnection <pc> -Port <port>` | Namensauflösung, Erreichbarkeit und offenen Port prüfen |
+| `gpresult /r /scope computer` | Computer-Richtlinien anzeigen (nur als Administrator) |
+| `mstsc` | Remotedesktop-Verbindung |
+| `msra /offerRA <pc>` | Remoteunterstützung anbieten |
+| `nslookup <name> <dns-server>` | Namensauflösung gezielt bei einem bestimmten DNS-Server testen |
+| `Get-DhcpServerv4Scope` | DHCP-Bereiche und ihren Status anzeigen |
+| `Get-DhcpServerv4OptionValue -ScopeId <netz>` | DHCP-Optionen eines Bereichs anzeigen (Gateway, DNS) |
+| `Get-DnsServerRecursion` | Prüfen, ob der DNS-Server Anfragen rekursiv beantwortet |
+| `icacls <ordner>` | NTFS-Berechtigungen eines Ordners anzeigen bzw. setzen |
+| `Get-DnsServerForwarder` | DNS-Weiterleitungen des Servers anzeigen |
+| `Get-DhcpServerInDC` | Im AD autorisierte DHCP-Server anzeigen |
+| `Clear-ADAccountExpiration -Identity <benutzer>` | Ablaufdatum eines Kontos entfernen |
+| `gpresult /h bericht.html` | Ausführlichen GPO-Bericht als HTML erstellen |
+
+---
 
 ## Eingesetzte Technologien
 
@@ -496,9 +586,30 @@ Per Zufallsskript auf DC01 eingebaute DNS-/DHCP-Fehler (nur Symptom bekannt), ge
 
 ## Nächste Schritte
 
+### Als Nächstes: Zertifikate und E-Mail-Security
+Vorgezogen für die Bewerbung bei R4C (Junior IT Security Support Engineer: E-Mail-Security, Verschlüsselung, digitale Zertifikate, SMTP, DNS, TLS).
 
+- [ ] Eigene Zertifizierungsstelle mit **AD CS** auf DC01 (Unternehmens-Stammzertifizierungsstelle)
+- [ ] **LDAPS** (Port 636) für die GLPI-Anbindung mit Zertifikat aus der eigenen CA, Lockerung der LDAP-Signierung zurücknehmen (siehe Fall 9)
+- [ ] Optional: HTTPS für GLPI (Apache) mit Zertifikat aus der eigenen CA
+- [ ] **SPF, DKIM und DMARC** verstehen: TXT-Einträge bekannter Domains mit `nslookup -type=TXT <domain>` bzw. `Resolve-DnsName <domain> -Type TXT` abfragen und erklären können
+- [ ] Grundlagen **SMTP und TLS** (STARTTLS bei E-Mail); TLS-Handshake mit Wireshark mitschneiden und die Zertifikatskette nachvollziehen
+
+### Danach
 - [ ] Projekt 4: Microsoft 365, Entra ID, Intune, MFA und bedingter Zugriff
+- [ ] Eigene Domain mit SPF, DKIM und DMARC im M365-Testtenant einrichten (im Rahmen von Projekt 4)
 - [ ] Security: Defender über Intune, Schwachstellen-Scan mit Greenbone/OpenVAS
+
+### Projekt 5: SOC / Security Analyst
+Ziel: Arbeitsweise eines SOC Analysten praktisch üben – Logs zentral sammeln, Alarme bewerten, Angriffe nachstellen und erkennen.
+
+- [ ] **Wazuh** als SIEM auf einer eigenen VM im Server-Netz installieren
+- [ ] Wazuh-Agenten auf DC01 und PC01, Logs der OPNsense per Syslog anbinden
+- [ ] **Sysmon** auf DC01 und PC01 für detailliertere Windows-Ereignisse
+- [ ] Wichtige Windows-Ereignis-IDs verstehen: 4624/4625 (An- und fehlgeschlagene Anmeldung), 4740 (Konto gesperrt), 4720 (Benutzer angelegt), 4728/4732 (Mitglied zu Gruppe hinzugefügt)
+- [ ] Angriffe im Lab nachstellen und im SIEM erkennen: Passwort-Angriff auf ein Testkonto, neues Konto in Domänen-Admins, Portscan aus dem Gäste-VLAN
+- [ ] Jeden Fall als Vorfall dokumentieren: Alarm → Bewertung (echt oder Fehlalarm) → Maßnahme → Erkenntnis
+- [ ] Parallel: Lernpfad **„SOC Level 1“ auf TryHackMe**
 
 ---
 
