@@ -534,38 +534,6 @@ Zur Festigung wurden mit einem zweiten Zufallsskript Fehler aus allen bisherigen
 - **Lösung:** Zur Gruppe `GG_Vertrieb` hinzugefügt, Benutzer ab- und wieder angemeldet → Ordner wieder sichtbar.
 - **Erkenntnis:** OU steuert GPOs (Laufwerk S: war deshalb noch da), Gruppe steuert Berechtigungen (Ordner fehlte). Gruppenänderungen wirken erst nach Neuanmeldung (Kerberos-Ticket).
 
-### Nützliche Befehle
-
-| Befehl | Zweck |
-|---|---|
-| `ipconfig /all` | IP, Gateway, DNS- und DHCP-Server prüfen |
-| `ipconfig /release` / `/renew` | DHCP-Adresse neu anfordern |
-| `ping` | Erreichbarkeit prüfen (Gateway, Internet per IP, Name) |
-| `nslookup` | DNS-Auflösung prüfen |
-| `gpupdate /force` | Gruppenrichtlinien sofort anwenden |
-| `gpresult /r` | Angewendete Gruppenrichtlinien anzeigen |
-| `Get-Printer` | Installierte Drucker anzeigen |
-| `redircmp` | Standard-OU für neue Computer festlegen |
-| `Get-ADPrincipalGroupMembership <benutzer>` | Gruppenmitgliedschaften eines Benutzers anzeigen |
-| `Get-ADGroupMember <gruppe>` | Mitglieder einer Gruppe anzeigen |
-| `Unlock-ADAccount -Identity <benutzer>` | Gesperrtes Konto entsperren |
-| `Get-SmbShare` | Freigaben auf dem Server anzeigen |
-| `ssh benutzer@server` | Verbindung zu einem Linux-Server |
-| `sudo apt update && sudo apt upgrade -y` | Linux-Server aktualisieren |
-| `ip a` | IP-Konfiguration unter Linux anzeigen |
-| `Test-NetConnection <pc> -Port <port>` | Namensauflösung, Erreichbarkeit und offenen Port prüfen |
-| `gpresult /r /scope computer` | Computer-Richtlinien anzeigen (nur als Administrator) |
-| `mstsc` | Remotedesktop-Verbindung |
-| `msra /offerRA <pc>` | Remoteunterstützung anbieten |
-| `nslookup <name> <dns-server>` | Namensauflösung gezielt bei einem bestimmten DNS-Server testen |
-| `Get-DhcpServerv4Scope` | DHCP-Bereiche und ihren Status anzeigen |
-| `Get-DhcpServerv4OptionValue -ScopeId <netz>` | DHCP-Optionen eines Bereichs anzeigen (Gateway, DNS) |
-| `Get-DnsServerRecursion` | Prüfen, ob der DNS-Server Anfragen rekursiv beantwortet |
-| `icacls <ordner>` | NTFS-Berechtigungen eines Ordners anzeigen bzw. setzen |
-| `Get-DnsServerForwarder` | DNS-Weiterleitungen des Servers anzeigen |
-| `Get-DhcpServerInDC` | Im AD autorisierte DHCP-Server anzeigen |
-| `Clear-ADAccountExpiration -Identity <benutzer>` | Ablaufdatum eines Kontos entfernen |
-| `gpresult /h bericht.html` | Ausführlichen GPO-Bericht als HTML erstellen |
 
 ---
 
@@ -587,7 +555,7 @@ Zur Festigung wurden mit einem zweiten Zufallsskript Fehler aus allen bisherigen
 ## Nächste Schritte
 
 ### Als Nächstes: Zertifikate und E-Mail-Security
-Vorgezogen für die Bewerbung bei R4C (Junior IT Security Support Engineer: E-Mail-Security, Verschlüsselung, digitale Zertifikate, SMTP, DNS, TLS).
+
 
 - [ ] Eigene Zertifizierungsstelle mit **AD CS** auf DC01 (Unternehmens-Stammzertifizierungsstelle)
 - [ ] **LDAPS** (Port 636) für die GLPI-Anbindung mit Zertifikat aus der eigenen CA, Lockerung der LDAP-Signierung zurücknehmen (siehe Fall 9)
